@@ -119,13 +119,28 @@ def get_model(device, tokenizer, model: str, size: str, gpu_count=1, gpu_start_i
         case "gemma":
             from transformers.models.gemma.modeling_gemma import GemmaForCausalLM
 
-            return GemmaForCausalLM.from_pretrained(
+            model_instance = GemmaForCausalLM.from_pretrained(
                 get_model_path(model, size),
                 torch_dtype=torch.float16,
                 use_cache=True,
                 pad_token_id=tokenizer.eos_token_id,
                 device_map=device_map,
             )
+
+            # Diagnostic: check actual module placement
+            print("Embedding device:",
+                model_instance.model.embed_tokens.weight.device)
+            print("First layer device:",
+                next(model_instance.model.layers[0].parameters()).device)
+            print("Last layer device:",
+                next(model_instance.model.layers[-1].parameters()).device)
+            print("Norm device:",
+                model_instance.model.norm.weight.device)
+            print("LM head device:",
+                model_instance.lm_head.weight.device)
+            print("Device map:", model_instance.hf_device_map)
+
+            return model_instance
         
         case _:
             raise ValueError(f"Model {model} not supported.")
