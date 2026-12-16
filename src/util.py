@@ -134,7 +134,7 @@ def get_model_device_map(model_name: str, num_device: int, num_layer: int,
         
         case "gemma":
             device_map = {
-                'model.embed_tokens': device_start_num,
+                'model.embed_tokens': LAST_GPU_IDX,
                 'model.norm': LAST_GPU_IDX,
                 'lm_head': LAST_GPU_IDX,
             }
