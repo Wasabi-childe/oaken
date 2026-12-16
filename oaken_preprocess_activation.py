@@ -1,16 +1,16 @@
+#Importing libraries
+import torch        #To load the model and process tensor values
+import argparse         #To accept model, task, fraction, and other settings
+from functools import partial       #To pass the decoder layer index into a hook
+import json         #To save the calculated thresholds
+import time         #To calculate profiling execution time
 
-import torch
-import argparse
-from functools import partial
-import json
-import time
+from src.model import get_model         #To load the selected LLM
+from src.tokenizer import get_tokenizer         #To convert text into model input tokens
+from eval_perplexity import eval_perplexity         #To run the WikiText evaluation workload
+from eval_workload import run_model         #To run other evaluation tasks
 
-from src.model import get_model
-from src.tokenizer import get_tokenizer
-from eval_perplexity import eval_perplexity
-from eval_workload import run_model
-
-
+#This function handles the common initialization required before profiling.
 def common_main(args):
 
     print("= Run Configuration ===================")
@@ -22,13 +22,16 @@ def common_main(args):
     print("Output:", args.output_file)
     print("=======================================")
 
+    #Specifies that the model should run on the GPU rather than the CPU.
     torch_device = "cuda"
 
+    #Loading the tokeniser for the specified model and size. The tokenizer converts text into a format that the model can understand.
     tokenizer = get_tokenizer(
         args.model,
         args.model_size
     )
 
+    #Loading the specified model and size onto the GPU. The model is loaded with the tokenizer and device information.
     model = get_model(
         torch_device,
         tokenizer,
@@ -38,20 +41,21 @@ def common_main(args):
         args.gpu_start_idx
     )
 
+    #Returning the device, tokenizer, and model for further use in the profiling process.
     return torch_device, tokenizer, model
 
 
 def multi_key_value_tokenwise_main(args, runner):
 
-    print("Called multi_key_value_tokenwise_main")
-
-    # This algorithm uses exactly one outlier fraction
+    #This algorithm uses exactly one outlier fraction
     if len(args.list_fracs) != 1:
         raise ValueError(
             "Provide exactly one outlier fraction using -f. "
             "Example: -f 0.02"
         )
 
+    #The outlier fraction is extracted from the command line arguments. 
+    # This fraction determines the proportion of extreme values in the key projection activations that will be considered as outliers during profiling.
     outlier_frac = args.list_fracs[0]
 
     if not 0.0 < outlier_frac < 1.0:
@@ -59,10 +63,13 @@ def multi_key_value_tokenwise_main(args, runner):
             "Outlier fraction must be between 0 and 1."
         )
 
+    # The common initialization function is called to set up the device, tokenizer, and model based on the provided command line arguments.
     torch_device, tokenizer, model = common_main(args)
 
+    # The number of layers in the model's decoder is determined. This information is crucial for profiling each layer's key projection activations separately.
     n_layer = len(model.get_decoder().layers)
 
+    # The profiling process is timed to measure how long it takes to collect the key projection activation statistics across all layers of the model. This timing information can be useful for performance analysis and optimization.
     start_time = time.monotonic()
 
     # Only K thresholds are needed.
@@ -78,6 +85,7 @@ def multi_key_value_tokenwise_main(args, runner):
         ]
     }
 
+    #The sample rate controls how many tokens are used during threshold profiling.
     sample_rate = args.sample_rate
 
     if not 0.0 < sample_rate <= 1.0:
@@ -89,12 +97,16 @@ def multi_key_value_tokenwise_main(args, runner):
     # K projection threshold profiling
     # ---------------------------------------------
 
+    #Defining a forward hook function that will be attached to each decoder layer's key projection module. 
+    # This function calculates the upper and lower thresholds for the key projection activations based on the specified outlier fraction and sample rate.
     def get_key_activation_stat_hook(
         i, module, input, output
     ):
 
+    #Takes all samples
         if sample_rate != 1.0:
 
+            #Samples tokens randomly based on the specified sample rate. This reduces the number of tokens processed during profiling, which can speed up the process while still providing a representative sample of the activations.
             sampled_indices = torch.randperm(
                 output.size(1),
                 device=output.device
@@ -135,9 +147,11 @@ def multi_key_value_tokenwise_main(args, runner):
     # ---------------------------------------------
     # Register K projection hooks
     # ---------------------------------------------
-
+    #Attaches the profiling function to every decoder layer's K projection.
     for i, decoder in enumerate(model.get_decoder().layers):
 
+        #Accesses the key projection module of the self-attention mechanism in the decoder layer and registers the profiling hook function to it. 
+        # This ensures that every time a forward pass is made through the model, the hook function will be called for each decoder layer's key projection, allowing for the collection of activation statistics.
         decoder.self_attn.k_proj.register_forward_hook(
             partial(get_key_activation_stat_hook, i)
         )

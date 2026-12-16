@@ -19,6 +19,8 @@ def get_model_path(model: str, size: str):
             return f"{MODEL_STORAGE_PREFIX}/mixtral-{size}/{MODEL_STORATE_POSTFIX}"
         case "ministral":
             return f"{MODEL_STORAGE_PREFIX}/ministral-{size}/{MODEL_STORATE_POSTFIX}"
+        case "qwen2.5":
+            return f"{MODEL_STORAGE_PREFIX}/qwen2.5-{size}/{MODEL_STORATE_POSTFIX}"
         case _:
             raise ValueError(f"Model {model} not supported.")
 
@@ -100,5 +102,16 @@ def get_model(device, tokenizer, model: str, size: str, gpu_count=1, gpu_start_i
                 torch_dtype=torch.float16,
                 device_map=device_map,
             )
+
+        case "qwen2.5":
+            from transformers.models.qwen2.modeling_qwen2 import Qwen2ForCausalLM
+
+            return Qwen2ForCausalLM.from_pretrained(
+                get_model_path(model, size),
+                torch_dtype=torch.float16,
+                use_cache=True,
+                pad_token_id=tokenizer.eos_token_id,
+                device_map=device_map,
+            ) 
         case _:
             raise ValueError(f"Model {model} not supported.")
