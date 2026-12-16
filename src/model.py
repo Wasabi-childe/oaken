@@ -21,6 +21,8 @@ def get_model_path(model: str, size: str):
             return f"{MODEL_STORAGE_PREFIX}/ministral-{size}/{MODEL_STORATE_POSTFIX}"
         case "qwen2.5":
             return f"{MODEL_STORAGE_PREFIX}/qwen2.5-{size}/{MODEL_STORATE_POSTFIX}"
+        case "gemma":
+            return f"{MODEL_STORAGE_PREFIX}/gemma-{size}/{MODEL_STORATE_POSTFIX}"
         case _:
             raise ValueError(f"Model {model} not supported.")
 
@@ -113,5 +115,17 @@ def get_model(device, tokenizer, model: str, size: str, gpu_count=1, gpu_start_i
                 pad_token_id=tokenizer.eos_token_id,
                 device_map=device_map,
             ) 
+
+        case "gemma":
+            from transformers.models.gemma.modeling_gemma import GemmaForCausalLM
+
+            return GemmaForCausalLM.from_pretrained(
+                get_model_path(model, size),
+                torch_dtype=torch.float16,
+                use_cache=True,
+                pad_token_id=tokenizer.eos_token_id,
+                device_map=device_map,
+            )
+        
         case _:
             raise ValueError(f"Model {model} not supported.")

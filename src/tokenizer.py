@@ -14,7 +14,9 @@ def get_tokenizer(model: str, size: str):
     elif model == "ministral":
         return get_ministral_tokenizer(size)
     elif model == "qwen2.5":
-        return get_qwen_tokenizer(size)    
+        return get_qwen_tokenizer(size)  
+    elif model == "gemma":
+        return get_gemma_tokenizer(size)  
     else:
         raise ValueError(f"Model {model} not supported.")
 
@@ -51,4 +53,10 @@ def get_qwen_tokenizer(size: str):
         get_model_path("qwen2.5", size),
         use_fast=False
     )    
+def get_gemma_tokenizer(size: str):
+    from transformers import AutoTokenizer
+    return AutoTokenizer.from_pretrained(
+        get_model_path("gemma", size),
+        use_fast=False
+    )
     

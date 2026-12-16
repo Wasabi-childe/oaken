@@ -11,9 +11,13 @@ def multi_group_oaken_main(args, model, tokenizer, device, runner):
         quantizer_stat = json.load(f)
 
     if args.model == "gpt2":
-        n_layer = len(model.transformer.h)
+        layers = model.transformer.h
+    elif args.model in ["qwen2.5", "gemma"]:
+        layers = model.model.layers
     else:
-        n_layer = len(model.get_decoder().layers)
+        layers = model.get_decoder().layers
+
+    n_layer = len(layers)
 
     # Only one outlier group is used
     sparsity_information = {
@@ -94,7 +98,7 @@ def multi_group_oaken_main(args, model, tokenizer, device, runner):
     # Register hooks
     # ------------------------------------------------
 
-    for i, decoder in enumerate(model.get_decoder().layers):
+    for i, decoder in enumerate(layers):
 
         decoder.self_attn.v_proj.register_forward_hook(
             partial(value_quantize_activation_hook, i)
