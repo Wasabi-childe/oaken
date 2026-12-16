@@ -48,7 +48,7 @@ def get_ministral_tokenizer(size: str):
 def get_qwen_tokenizer(size: str):
     from transformers import AutoTokenizer
     return AutoTokenizer.from_pretrained(
-        get_model_path("qwen", size),
+        get_model_path("qwen2.5", size),
         use_fast=False
     )    
     
