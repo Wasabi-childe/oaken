@@ -88,14 +88,16 @@ def eval_perplexity(args, model, tokenizer, device):
         split="test"
     )
 
+    use_bos = args.model == "gemma"
+
     encodings = tokenizer(
         "\n\n".join(test["text"]),
-        return_tensors="pt"
+        return_tensors="pt",
+        add_special_tokens=not use_bos
     )
 
-    # Sequence length
-    max_length = 2048
-    stride = 2048
+    max_length = 2047 if use_bos else 2048
+    stride = max_length
 
     seq_len = encodings.input_ids.size(1)
 
@@ -112,10 +114,13 @@ def eval_perplexity(args, model, tokenizer, device):
         end_loc = min(begin_loc + max_length, seq_len)
         trg_len = end_loc - prev_end_loc
 
-        input_ids = encodings.input_ids[
-            :, begin_loc:end_loc
-        ].to(device)
+        input_ids = encodings.input_ids[:, begin_loc:end_loc]
 
+        if use_bos:
+            bos = torch.tensor([[tokenizer.bos_token_id]])
+            input_ids = torch.cat([bos, input_ids], dim=1)
+
+        input_ids = input_ids.to(device)
         target_ids = input_ids.clone()
         target_ids[:, :-trg_len] = -100
 
