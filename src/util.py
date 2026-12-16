@@ -139,13 +139,13 @@ def get_model_device_map(model_name: str, num_device: int, num_layer: int,
                 'lm_head': LAST_GPU_IDX,
             }
 
-            set_decoder_device_map(
-                device_map,
-                'model.layers',
-                num_device,
-                num_layer,
-                device_start_num,
-            )
+            # Place 18 layers on GPU 0 and 10 on GPU 1
+            for i in range(num_layer):
+                if i < 18:
+                    device_map[f'model.layers.{i}'] = device_start_num
+                else:
+                    device_map[f'model.layers.{i}'] = LAST_GPU_IDX
+
         case _:
             raise ValueError(f"Model {model_name} not supported.")
     return device_map
