@@ -146,6 +146,21 @@ def get_model_device_map(model_name: str, num_device: int, num_layer: int,
                 else:
                     device_map[f'model.layers.{i}'] = LAST_GPU_IDX
 
+        case "deepseek":
+            device_map = {
+                'model.embed_tokens': device_start_num,
+                'model.norm': LAST_GPU_IDX,
+                'lm_head': LAST_GPU_IDX,
+            }
+
+            set_decoder_device_map(
+                device_map,
+                'model.layers',
+                num_device,
+                num_layer,
+                device_start_num,
+            )
+        
         case _:
             raise ValueError(f"Model {model_name} not supported.")
     return device_map

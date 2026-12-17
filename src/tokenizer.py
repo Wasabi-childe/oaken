@@ -59,4 +59,11 @@ def get_gemma_tokenizer(size: str):
         get_model_path("gemma", size),
         use_fast=False
     )
+
+def get_deepseek_tokenizer(size: str):
+    from transformers import AutoTokenizer
+    return AutoTokenizer.from_pretrained(
+        get_model_path("deepseek", size),
+        use_fast=False
+    )
     
