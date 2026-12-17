@@ -25,7 +25,7 @@ def get_model_path(model: str, size: str):
             return f"{MODEL_STORAGE_PREFIX}/gemma-{size}/{MODEL_STORATE_POSTFIX}"
 
         case "deepseek":
-            return f"{MODEL_STORAGE_PREFIX}/gemma-{size}/{MODEL_STORATE_POSTFIX}"
+            return f"{MODEL_STORAGE_PREFIX}/deepseek-{size}/{MODEL_STORATE_POSTFIX}"
         
         case _:
             raise ValueError(f"Model {model} not supported.")
