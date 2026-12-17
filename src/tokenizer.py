@@ -16,7 +16,9 @@ def get_tokenizer(model: str, size: str):
     elif model == "qwen2.5":
         return get_qwen_tokenizer(size)  
     elif model == "gemma":
-        return get_gemma_tokenizer(size)  
+        return get_gemma_tokenizer(size) 
+    elif model == "deepseek":
+        return get_deepseek_tokenizer(size)
     else:
         raise ValueError(f"Model {model} not supported.")
 
